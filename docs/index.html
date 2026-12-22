@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10251e">
+  <meta name="description" content="Abre tu regalo y descubre a quién le darás una sorpresa en el intercambio de Navidad.">
+  <meta name="referrer" content="no-referrer">
+  <title>Intercambio de Navidad</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./sorteo.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="wordmark">
+        <span class="wordmark-star" aria-hidden="true">✦</span>
+        <span>Navidad en familia</span>
+      </div>
+      <button class="sound" id="sound" type="button" aria-label="Sonido de la revelación" aria-pressed="false" hidden>
+        <span class="sound-icon" aria-hidden="true">♫</span>
+        <span>Sonido</span>
+      </button>
+    </header>
+
+    <main class="hero" id="hero" data-stage="sealed">
+      <div class="artwork" aria-hidden="true">
+        <div class="artwork-border"></div>
+        <div class="artwork-glow"></div>
+        <div class="artwork-stars" id="stars"></div>
+        <div class="orbit orbit-outer"></div>
+        <div class="orbit orbit-inner"></div>
+        <div class="scene-star scene-star-top">✦</div>
+        <div class="scene-star scene-star-left">✧</div>
+        <div class="scene-star scene-star-right">✦</div>
+        <div class="scene-star scene-star-bottom">✧</div>
+        <div class="gift-shadow"></div>
+        <div class="gift-light"></div>
+        <div class="gift">
+          <div class="gift-box">
+            <div class="box-inside"></div>
+            <div class="box-face box-left"></div>
+            <div class="box-face box-right"></div>
+            <div class="box-ribbon box-ribbon-left"></div>
+            <div class="box-ribbon box-ribbon-right"></div>
+          </div>
+          <div class="gift-lid">
+            <div class="lid-top"></div>
+            <div class="lid-face lid-left"></div>
+            <div class="lid-face lid-right"></div>
+            <div class="lid-ribbon lid-ribbon-top-left"></div>
+            <div class="lid-ribbon lid-ribbon-top-right"></div>
+            <div class="lid-ribbon lid-ribbon-left"></div>
+            <div class="lid-ribbon lid-ribbon-right"></div>
+            <div class="bow">
+              <span class="bow-tail bow-tail-left"></span>
+              <span class="bow-tail bow-tail-right"></span>
+              <span class="bow-loop bow-loop-left"></span>
+              <span class="bow-loop bow-loop-right"></span>
+              <span class="bow-knot"></span>
+            </div>
+          </div>
+        </div>
+        <div class="artwork-mark">✧</div>
+      </div>
+
+      <section class="invitation" aria-labelledby="title">
+        <p class="eyebrow"><span aria-hidden="true"></span> Navidad 2026</p>
+        <h1 id="title">Intercambio <em>de Navidad</em></h1>
+        <div class="access" id="access">
+          <p class="intro">Descubre a quién te toca regalarle esta Navidad.</p>
+          <form class="claim" id="claim" novalidate>
+            <label for="code">Tu código de invitación</label>
+            <div class="field">
+              <span class="lock" aria-hidden="true"></span>
+              <input id="code" type="text" placeholder="Pega tu código aquí" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="form-message" required>
+            </div>
+            <p class="form-message" id="form-message" role="status" hidden></p>
+            <button class="open-button" id="open-button" type="submit" disabled>
+              <span class="button-star" aria-hidden="true">✦</span>
+              <span id="open-label">Abrir mi regalo</span>
+              <span class="button-arrow" aria-hidden="true">→</span>
+            </button>
+          </form>
+          <details class="help">
+            <summary>¿Dónde encuentro mi código?</summary>
+            <p>Jaziel te enviará tu invitación por privado. Tu enlace personal trae el código listo para abrir el regalo.</p>
+          </details>
+        </div>
+
+        <section class="result" id="result" aria-labelledby="recipient" hidden>
+          <p class="result-greeting" id="result-greeting"></p>
+          <h2 id="recipient" tabindex="-1"></h2>
+          <p class="result-note">Guarda la sorpresa hasta el intercambio.</p>
+          <button class="close-result" id="close-result" type="button">
+            <span class="lock" aria-hidden="true"></span> Cerrar mi regalo
+          </button>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span><span aria-hidden="true">✦</span> <span id="participant-count"></span></span>
+      <span><span class="lock" aria-hidden="true"></span> Sorteo secreto</span>
+    </footer>
+  </div>
+  <canvas id="confetti" aria-hidden="true" hidden></canvas>
+  <noscript><p class="no-script">Activa JavaScript en tu navegador para poder abrir tu regalo.</p></noscript>
+</body>
+</html>
