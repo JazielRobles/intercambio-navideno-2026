@@ -53,14 +53,14 @@ async function generate() {
 
   for (const [index, name] of names.entries()) {
     let bytes;
-    let hex;
+    let code;
     do {
       bytes = randomBytes(16);
-      hex = bytes.toString("hex");
-    } while (usedCodes.has(hex));
+      code = bytes.toString("base64url");
+    } while (usedCodes.has(code));
 
-    usedCodes.add(hex);
-    codes.push({ name, code: hex.toUpperCase().match(/.{8}/g).join("-") });
+    usedCodes.add(code);
+    codes.push({ name, code });
     envelopes.push(await seal(name, recipients[index], bytes));
   }
 
@@ -89,7 +89,9 @@ async function writeInvitations(siteAddress) {
     ""
   ];
 
-  for (const { name, code } of codes) {
+  for (const { name, code: storedCode } of codes) {
+    const hex = storedCode.replaceAll("-", "");
+    const code = /^[0-9a-f]{32}$/iu.test(hex) ? Buffer.from(hex, "hex").toString("base64url") : storedCode;
     lines.push("────────────────────────────────────────", "¡Hola, " + name + "! 🎄");
     if (site) {
       const invitation = new URL(site);

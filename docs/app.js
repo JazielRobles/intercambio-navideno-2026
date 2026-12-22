@@ -40,17 +40,24 @@ function createSky() {
   stars.append(sky);
 }
 
-function normalizeCode(value) {
-  return value.replace(/[\s\-‐‑–—]/gu, "").toLowerCase();
+function decodeCode(value) {
+  const code = value.replace(/\s/gu, "").replace(/[‐‑–—]/gu, "-");
+  // A 16-byte key leaves two bits in the final Base64url character.
+  if (/^[A-Za-z0-9_-]{21}[AQgw]$/u.test(code)) {
+    return fromBase64(code.replaceAll("-", "+").replaceAll("_", "/") + "==");
+  }
+
+  const hex = code.replaceAll("-", "");
+  if (!/^[0-9a-f]{32}$/iu.test(hex)) return null;
+  return Uint8Array.from(hex.match(/../gu), (pair) => Number.parseInt(pair, 16));
 }
 
 function fromBase64(value) {
   return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
 }
 
-async function openEnvelope(code) {
-  const bytes = Uint8Array.from(code.match(/../g), (pair) => Number.parseInt(pair, 16));
-  const key = await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["decrypt"]);
+async function openEnvelope(keyBytes) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"]);
 
   for (const envelope of envelopes) {
     try {
@@ -218,8 +225,8 @@ claim.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (openButton.disabled) return;
 
-  const code = normalizeCode(codeInput.value);
-  if (!/^[0-9a-f]{32}$/.test(code)) {
+  const keyBytes = decodeCode(codeInput.value);
+  if (!keyBytes) {
     setMessage("Pega el código completo o abre el enlace que recibiste.");
     codeInput.focus();
     return;
@@ -229,7 +236,7 @@ claim.addEventListener("submit", async (event) => {
   setMessage("Abriendo tu invitación…", "progress");
   setBusy(true);
   try {
-    const assignment = await openEnvelope(code);
+    const assignment = await openEnvelope(keyBytes);
     if (assignment) {
       reveal(assignment);
       return;
@@ -266,7 +273,7 @@ soundButton.hidden = !Audio;
 document.querySelector("#participant-count").textContent = envelopes.length + " participantes";
 
 const inviteCode = new URLSearchParams(location.hash.slice(1)).get("codigo");
-if (inviteCode && /^[0-9a-f]{32}$/.test(normalizeCode(inviteCode))) {
+if (inviteCode && decodeCode(inviteCode)) {
   codeInput.value = inviteCode;
 }
 
