@@ -75,11 +75,17 @@ async function generate() {
   console.log("Sorteo generado para " + names.length + " participantes.");
 }
 
-async function writeInvitations(siteAddress) {
+async function writeInvitations(siteAddress, useShortCodes = false) {
   const codes = JSON.parse(await readFile(codesFile, "utf8"));
   const site = siteAddress ? new URL(siteAddress) : null;
   if (site && (site.protocol !== "https:" || site.username || site.password || site.hash)) {
     throw new Error("Usa la dirección HTTPS pública de la página, sin un código de invitación.");
+  }
+  const shortCodes = useShortCodes
+    ? new Map(JSON.parse(await readFile(new URL("codigos-cortos.json", privateDirectory), "utf8")).map(({ name, code }) => [name, code]))
+    : new Map();
+  if (useShortCodes && (!site || codes.some(({ name }) => !/^[0-9]{6}$/u.test(shortCodes.get(name) ?? "")))) {
+    throw new Error("Falta la página publicada o un código de seis dígitos.");
   }
   const lines = [
     "INVITACIONES PRIVADAS · INTERCAMBIO DE NAVIDAD 2026",
@@ -93,27 +99,32 @@ async function writeInvitations(siteAddress) {
     const hex = storedCode.replaceAll("-", "");
     const code = /^[0-9a-f]{32}$/iu.test(hex) ? Buffer.from(hex, "hex").toString("base64url") : storedCode;
     lines.push("────────────────────────────────────────", "¡Hola, " + name + "! 🎄");
+    const shortCode = shortCodes.get(name);
+    if (shortCode) {
+      lines.push("Abre la página del intercambio", site.href, "Tu código de 6 dígitos", shortCode);
+    }
     if (site) {
       const invitation = new URL(site);
       invitation.hash = new URLSearchParams({ codigo: code }).toString();
-      lines.push("Aquí tienes tu invitación privada para abrir tu regalo", invitation.href);
+      lines.push("Tu enlace personal para abrir el regalo", invitation.href);
     }
-    lines.push("Tu código personal", code, "");
+    if (!shortCode) lines.push("Tu código personal", code);
+    lines.push("");
   }
 
   await writeFile(invitationsFile, lines.join("\n") + "\n", { mode: 0o600 });
 }
 
 try {
-  const [command, siteAddress] = process.argv.slice(2);
+  const [command, siteAddress, option] = process.argv.slice(2);
   if (command === "generar") {
     await mkdir(privateDirectory, { recursive: true });
     await generate();
   } else if (command === "invitar" && siteAddress) {
-    await writeInvitations(siteAddress);
+    await writeInvitations(siteAddress, option === "--cortos");
     console.log("Invitaciones actualizadas con el enlace público.");
   } else {
-    throw new Error("Usa: node tools/sorteo.mjs generar | node tools/sorteo.mjs invitar https://...");
+    throw new Error("Usa: node tools/sorteo.mjs generar | node tools/sorteo.mjs invitar https://... [--cortos]");
   }
 } catch (error) {
   console.error(error.code === "EEXIST" ? "Ya existe un sorteo o un archivo de códigos. Conserva ambos para mantener las asignaciones." : error.message);

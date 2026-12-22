@@ -2,10 +2,13 @@
 
 const hero = document.querySelector("#hero");
 const artwork = document.querySelector(".artwork");
-const stars = document.querySelector("#stars");
 const access = document.querySelector("#access");
 const claim = document.querySelector("#claim");
+const codeEntry = document.querySelector("#code-entry");
 const codeInput = document.querySelector("#code");
+const codeLabel = document.querySelector("#code-label");
+const intro = document.querySelector("#intro");
+const help = document.querySelector("#help");
 const openButton = document.querySelector("#open-button");
 const openLabel = document.querySelector("#open-label");
 const formMessage = document.querySelector("#form-message");
@@ -18,27 +21,13 @@ const canvas = document.querySelector("#confetti");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const mobileLayout = matchMedia("(max-width: 730px)");
 const envelopes = window.sorteoNavidad ?? [];
+const validator = document.querySelector('meta[name="validador"]').content;
+const defaultIntro = intro.textContent;
 const Audio = window.AudioContext || window.webkitAudioContext;
 const decoder = new TextDecoder();
 let audio;
 let soundEnabled = false;
 let confettiFrame;
-
-function createSky() {
-  const sky = document.createDocumentFragment();
-  for (let index = 0; index < 54; index += 1) {
-    const star = document.createElement("i");
-    const falling = index >= 42;
-    star.className = falling ? "snowflake" : "star-dot";
-    star.style.setProperty("--x", (4 + Math.random() * 92) + "%");
-    star.style.setProperty("--y", (4 + Math.random() * 92) + "%");
-    star.style.setProperty("--size", (1 + Math.random() * (falling ? 1.7 : 2.2)) + "px");
-    star.style.setProperty("--duration", (falling ? 9 + Math.random() * 10 : 2 + Math.random() * 5) + "s");
-    star.style.setProperty("--delay", (-Math.random() * 16) + "s");
-    sky.append(star);
-  }
-  stars.append(sky);
-}
 
 function decodeCode(value) {
   const code = value.replace(/\s/gu, "").replace(/[‐‑–—]/gu, "-");
@@ -74,11 +63,34 @@ async function openEnvelope(keyBytes) {
   return null;
 }
 
+async function validateShortCode(code) {
+  const response = await fetch(validator, {
+    method: "POST",
+    headers: { "X-Codigo": code },
+    cache: "no-store",
+    signal: AbortSignal.timeout?.(9000)
+  });
+  if (response.status === 404) return { keyBytes: null };
+  if (response.status === 429) {
+    return { message: "Hubo varios intentos. Espera un momento o abre el enlace personal de tu invitación." };
+  }
+  if (!response.ok) throw new Error("El validador no está disponible.");
+  const { invitation } = await response.json();
+  return { keyBytes: decodeCode(invitation) };
+}
+
+function showManualCode() {
+  codeEntry.hidden = false;
+  help.hidden = false;
+  intro.textContent = defaultIntro;
+}
+
 function setMessage(message = "", kind = "error") {
   formMessage.textContent = message;
   formMessage.dataset.kind = kind;
   formMessage.hidden = message === "";
   if (message && kind === "error") {
+    showManualCode();
     codeInput.setAttribute("aria-invalid", "true");
   } else {
     codeInput.removeAttribute("aria-invalid");
@@ -140,8 +152,8 @@ function celebrate() {
   const scene = artwork.getBoundingClientRect();
   const originX = scene.left + scene.width * .5;
   const originY = scene.top + scene.height * .48;
-  const colors = ["#f9d580", "#ffefbe", "#ef6970", "#b22342", "#88c7a6", "#f6b763"];
-  const particles = Array.from({ length: 125 }, (_, index) => {
+  const colors = ["#b9793f", "#ffefd1", "#db8b78", "#a23748", "#d8ae72", "#a48559"];
+  const particles = Array.from({ length: 105 }, (_, index) => {
     const angle = -Math.PI * (.07 + Math.random() * .86);
     const speed = (110 + Math.random() * 430) * Math.min(1, width / 700 + .32);
     return {
@@ -150,8 +162,7 @@ function celebrate() {
       size: 3 + Math.random() * 7,
       spin: (Math.random() - .5) * 12,
       delay: Math.random() * .46,
-      color: colors[index % colors.length],
-      diamond: index % 5 === 0
+      color: colors[index % colors.length]
     };
   });
 
@@ -176,10 +187,10 @@ function celebrate() {
       const flutter = Math.cos(time * particle.spin);
       context.save();
       context.translate(x, y);
-      context.rotate(time * particle.spin + (particle.diamond ? Math.PI / 4 : 0));
+      context.rotate(time * particle.spin);
       context.globalAlpha = Math.min(1, (2.3 - time) * 2.5);
       context.fillStyle = particle.color;
-      context.fillRect(-particle.size / 2, -particle.size / 2, particle.size, particle.size * (particle.diamond ? 1 : .28 + .62 * Math.abs(flutter)));
+      context.fillRect(-particle.size / 2, -particle.size / 2, particle.size, particle.size * (.28 + .62 * Math.abs(flutter)));
       context.restore();
     }
     confettiFrame = requestAnimationFrame(draw);
@@ -192,7 +203,7 @@ function reveal({ giver, receiver }) {
   codeInput.blur();
   hero.dataset.stage = "opening";
   if (mobileLayout.matches) {
-    artwork.scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "instant" : "smooth" });
+    artwork.scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "auto" : "smooth" });
   }
 
   function showResult() {
@@ -205,7 +216,7 @@ function reveal({ giver, receiver }) {
     setMessage();
     setBusy(false);
     recipient.focus({ preventScroll: true });
-    result.scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "instant" : "smooth" });
+    result.scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "auto" : "smooth" });
   }
 
   if (reducedMotion.matches) {
@@ -225,9 +236,11 @@ claim.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (openButton.disabled) return;
 
-  const keyBytes = decodeCode(codeInput.value);
-  if (!keyBytes) {
-    setMessage("Pega el código completo o abre el enlace que recibiste.");
+  const code = codeInput.value.trim();
+  const isShortCode = validator && /^[0-9]{6}$/u.test(code);
+  const keyBytes = decodeCode(code);
+  if (!keyBytes && !isShortCode) {
+    setMessage(validator ? "Escribe los seis dígitos de tu invitación o abre tu enlace personal." : "Pega el código completo o abre el enlace que recibiste.");
     codeInput.focus();
     return;
   }
@@ -236,14 +249,15 @@ claim.addEventListener("submit", async (event) => {
   setMessage("Abriendo tu invitación…", "progress");
   setBusy(true);
   try {
-    const assignment = await openEnvelope(keyBytes);
+    const validation = isShortCode ? await validateShortCode(code) : { keyBytes };
+    const assignment = validation.keyBytes && await openEnvelope(validation.keyBytes);
     if (assignment) {
       reveal(assignment);
       return;
     }
-    setMessage("Ese código no abre ningún regalo. Revisa tu invitación.");
+    setMessage(validation.message ?? "Ese código no abre ningún regalo. Revisa tu invitación.");
   } catch {
-    setMessage("No se pudo abrir el regalo. Recarga la página e inténtalo de nuevo.");
+    setMessage("No se pudo abrir el regalo. Inténtalo de nuevo o abre tu enlace personal.");
   }
   setBusy(false);
   codeInput.focus();
@@ -256,6 +270,7 @@ closeResult.addEventListener("click", () => {
   recipient.textContent = "";
   greeting.textContent = "";
   access.hidden = false;
+  showManualCode();
   if (location.hash) history.replaceState(null, "", location.href.split("#")[0]);
   codeInput.focus();
 });
@@ -268,13 +283,20 @@ soundButton.addEventListener("click", () => {
   updateAudio();
 });
 
-createSky();
 soundButton.hidden = !Audio;
 document.querySelector("#participant-count").textContent = envelopes.length + " participantes";
+
+if (validator) {
+  codeLabel.textContent = "Tu código de 6 dígitos";
+  codeInput.inputMode = "numeric";
+}
 
 const inviteCode = new URLSearchParams(location.hash.slice(1)).get("codigo");
 if (inviteCode && decodeCode(inviteCode)) {
   codeInput.value = inviteCode;
+  codeEntry.hidden = true;
+  help.hidden = true;
+  intro.textContent = "Tu invitación está lista. Abre el regalo para ver a quién te tocó.";
 }
 
 window.addEventListener("hashchange", () => location.reload());
