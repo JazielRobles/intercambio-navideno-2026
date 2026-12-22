@@ -72,7 +72,7 @@ async function validateShortCode(code) {
   });
   if (response.status === 404) return { keyBytes: null };
   if (response.status === 429) {
-    return { message: "Hubo varios intentos. Espera un momento o abre el enlace personal de tu invitación." };
+    return { message: "Se alcanzó el límite de intentos. Abre tu enlace personal o inténtalo más tarde." };
   }
   if (!response.ok) throw new Error("El validador no está disponible.");
   const { invitation } = await response.json();
